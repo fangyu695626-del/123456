@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>日系可愛風 - 森林好朋友圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FFF9F2;
+    --pink: #FFB7C5;
+    --pink-deep: #FF6B8B;
+    --purple: #C4B5FD;
+    --purple-deep: #8B5CF6;
+    --teal: #4ADE80;
+    --yellow: #FDE047;
+    --blue: #38BDF8;
+    --ink: #374151;
+    --white: #FFFFFF;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; }
+  html, body { height:100%; overflow:hidden; font-family:"Noto Sans TC", sans-serif; background:var(--cream); color:var(--ink); }
+
+  body { display:flex; align-items:center; justify-content:center; padding:12px; }
+
+  .game-stage {
+    width:100%; max-width:440px; height:100%; max-height:840px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #FFF5EB 100%);
+    border-radius:32px; box-shadow:0 16px 40px rgba(139, 92, 246, 0.15);
+    position:relative; display:flex; flex-direction:column; justify-content:space-between;
+    padding:18px; overflow:hidden; border: 4px solid var(--white);
+  }
+
+  /* 頂部數據與圖鑑數 */
+  .top-bar {
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--white); padding:10px 16px; border-radius:20px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.05); font-weight:800; font-size:15px;
+  }
+  .friend-count { color:var(--pink-deep); display:flex; align-items:center; gap:6px; }
+
+  /* 情境卡片 */
+  .situation-card {
+    margin-top:10px; background:var(--white); border-radius:18px; padding:12px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.04); text-align:center;
+    font-size:13.5px; font-weight:700; color:var(--ink); border-left:5px solid var(--pink-deep);
+    line-height:1.5;
+  }
+
+  /* 中央舞台（日系動物畫風展示） */
+  .battle-area {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    position:relative; width:100%;
+  }
+
+  /* 動物 SVG 容器 */
+  .animal-box {
+    position:relative; text-align:center; transition:transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .animal-box.happy { animation: kawaiiBounce 1.2s infinite ease-in-out; }
+  .animal-box.upset { animation: kawaiiShake 0.4s infinite ease-in-out; }
+
+  @keyframes kawaiiShake {
+    0%,100%{ transform:translate(0,0) rotate(0deg); }
+    25%{ transform:translate(-3px, 2px) rotate(-2deg); }
+    75%{ transform:translate(3px, -2px) rotate(2deg); }
+  }
+  @keyframes kawaiiBounce {
+    0%,100%{ transform:translateY(0) scale(1); }
+    50%{ transform:translateY(-14px) scale(1.05); }
+  }
+
+  /* 日系漫畫對話框 */
+  .dialog-bubble {
+    position:absolute; top:-55px; background:var(--white); padding:10px 18px;
+    border-radius:22px; font-weight:800; font-size:14px; box-shadow:0 8px 20px rgba(0,0,0,0.08);
+    opacity:0; transition:opacity 0.3s ease, transform 0.3s ease; transform:translateY(10px);
+    pointer-events:none; z-index:10; border: 3px solid var(--purple-deep); max-width:280px; text-align:center;
+  }
+  .dialog-bubble.show { opacity:1; transform:translateY(0); }
+
+  /* 底部對話選擇介面 */
+  .controls { display:flex; flex-direction:column; gap:10px; width:100%; z-index:30; }
+  .feedback-hint {
+    text-align:center; font-size:13px; font-weight:800;
+    min-height:22px; padding: 4px 10px; border-radius: 10px; transition: background 0.3s, color 0.3s;
+  }
+  
+  /* 三大相處對話按鈕 */
+  .btn-list { display:flex; flex-direction:column; gap:8px; }
+  .action-btn {
+    border:none; background:var(--white); padding:12px 16px; border-radius:18px;
+    font-family:"Baloo 2", "Noto Sans TC", sans-serif; font-size:14px; font-weight:800;
+    color:var(--ink); box-shadow:0 4px 0 #E2E8F0; cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between;
+    transition:transform 0.08s ease, box-shadow 0.08s ease; text-align:left;
+  }
+  .action-btn.disabled { opacity: 0.6; pointer-events: none; }
+  .action-btn:active { transform:translateY(2px); box-shadow:0 2px 0 #E2E8F0; }
+  .action-btn .tag { font-size:11px; padding:3px 10px; border-radius:999px; font-weight:800; }
+
+  .tag-praise { background:#E0F2FE; color:#0369A1; }
+  .tag-comfort { background:#FCE7F3; color:#9D174D; }
+  .tag-agree { background:#FEF3C7; color:#B45309; }
+
+  /* 彈窗畫面 */
+  .modal {
+    position:absolute; inset:0; background:rgba(255,255,255,0.96);
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    padding:24px; text-align:center; z-index:100; backdrop-filter:blur(6px);
+  }
+  .modal.active { display:flex; }
+  .modal h2 { font-size:28px; font-weight:800; color:var(--pink-deep); margin-bottom:8px; }
+  .modal p { font-size:15px; color:var(--ink); margin-bottom:20px; line-height:1.6; }
+  .pill-btn {
+    border:none; background:linear-gradient(135deg, var(--pink-deep), var(--purple-deep)); color:var(--white);
+    padding:14px 32px; border-radius:999px; font-size:17px; font-weight:800;
+    cursor:pointer; box-shadow:0 6px 16px rgba(255, 107, 139, 0.4);
+  }
+</style>
+</head>
+<body>
+
+<div class="game-stage">
+
+  <!-- 頂部數據：10 隻日系動物好朋友圖鑑收集 -->
+  <div class="top-bar">
+    <span>🌸 森林好朋友圖鑑</span>
+    <div class="friend-count">
+      <span>🐾 好友收集：</span>
+      <span id="friendCountDisplay" style="font-size:18px; color:var(--pink-deep);">0 / 10</span>
+    </div>
+  </div>
+
+  <!-- 情境故事卡片 -->
+  <div class="situation-card" id="situationCard">
+    載入動物情境中...
+  </div>
+
+  <!-- 中央相處區 -->
+  <div class="battle-area">
+    <div class="dialog-bubble" id="dialogBubble">
+      <span id="dialogText">對話載入中...</span>
+    </div>
+
+    <!-- 日系 Q 版動漫向量 SVG 動物 -->
+    <div class="animal-box" id="animalBox">
+      <div id="animalSvgContainer"></div>
+    </div>
+  </div>
+
+  <!-- 底部社交回應介面 -->
+  <div class="controls">
+    <div class="feedback-hint" id="feedbackHint">聽聽小動物說什麼，選一個最棒的回答！</div>
+
+    <div class="btn-list" id="btnList">
+      <!-- 動態對話按鈕 -->
+    </div>
+  </div>
+
+  <!-- Modal 彈窗 -->
+  <div class="modal active" id="startModal">
+    <div style="font-size:70px; margin-bottom:12px;">🌸🐾</div>
+    <h2>森林好朋友</h2>
+    <p>歡迎來到森林！這裡有 <b>10 隻可愛的小動物</b>！<br>聽聽看牠們遇到了什麼問題，選一個好的回答，收集所有好朋友吧！</p>
+    <button class="pill-btn" id="startGameBtn">開始玩吧 💖</button>
+  </div>
+
+  <div class="modal" id="winModal">
+    <div style="font-size:75px; margin-bottom:12px;">🎉🌸</div>
+    <h2>太棒了！你又交到一個好朋友囉！</h2>
+    <p id="winText">你用了最讚的回答，小動物變得好開心！</p>
+    <button class="pill-btn" id="nextAnimalBtn">認識下一個好朋友 ➔</button>
+  </div>
+
+</div>
+
+<script>
+/**
+ * 森林好朋友 - 語音隊列播報與強效結算歡呼
+ */
+
+// 語音發音器 (支援播報完成後 Callback 回調)
+function speak(text, onEndCallback = null) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    
+    // 過濾無用符號
+    let cleanText = text.replace(/[💡📜🌸🎁🫂🛡️🤬👎💬🤝🐾🎉✨★☆]/g, '').trim();
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = 'zh-TW';
+    utterance.rate = 0.92;  // 稍微放慢語速，讓兒童聽得更清晰
+    utterance.pitch = 1.15; // 親切動漫女聲音高
+
+    if (onEndCallback) {
+      utterance.onend = onEndCallback;
+      utterance.onerror = onEndCallback; // 容錯處理
+    }
+
+    window.speechSynthesis.speak(utterance);
+  } else {
+    // 若不支援 Web Speech，直接以定時器模擬
+    if (onEndCallback) setTimeout(onEndCallback, 2000);
+  }
+}
+
+/*
+ * 完整 10 隻日系 Q 版向量 SVG 畫風庫
+ */
+const KAWAII_ANIMAL_SVGS = {
+  // 1. 柴犬 柴柴
+  'shiba_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#E89F53"/><polygon points="20,25 32,5 40,25" fill="#E89F53"/><polygon points="80,25 68,5 60,25" fill="#E89F53"/><polygon points="23,23 30,9 36,23" fill="#FFC898"/><polygon points="77,23 70,9 64,23" fill="#FFC898"/><ellipse cx="50" cy="62" rx="20" ry="15" fill="#FFFFFF"/><circle cx="50" cy="52" r="5" fill="#374151"/><line x1="32" y1="36" x2="44" y2="42" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/><line x1="68" y1="36" x2="56" y2="42" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/><circle cx="38" cy="45" r="4" fill="#374151"/><circle cx="62" cy="45" r="4" fill="#374151"/><ellipse cx="28" cy="54" rx="5" ry="3" fill="#FF8FA3" opacity="0.6"/><ellipse cx="72" cy="54" rx="5" ry="3" fill="#FF8FA3" opacity="0.6"/></svg>`,
+  'shiba_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#E89F53"/><polygon points="20,25 32,5 40,25" fill="#E89F53"/><polygon points="80,25 68,5 60,25" fill="#E89F53"/><polygon points="23,23 30,9 36,23" fill="#FFC898"/><polygon points="77,23 70,9 64,23" fill="#FFC898"/><ellipse cx="50" cy="62" rx="20" ry="15" fill="#FFFFFF"/><circle cx="50" cy="52" r="5" fill="#374151"/><path d="M32 42 Q 38 35 44 42" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/><path d="M56 42 Q 62 35 68 42" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/><path d="M46 60 Q 50 67 54 60" fill="#FF6B8B"/><ellipse cx="26" cy="52" rx="6" ry="4" fill="#FF8FA3"/><ellipse cx="74" cy="52" rx="6" ry="4" fill="#FF8FA3"/></svg>`,
+
+  // 2. 小貓 咪咪
+  'cat_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="#F3F4F6"/><polygon points="18,28 26,8 40,24" fill="#F3F4F6"/><polygon points="82,28 74,8 60,24" fill="#F3F4F6"/><polygon points="22,25 27,13 36,23" fill="#FFC898"/><polygon points="78,25 73,13 64,23" fill="#FFC898"/><circle cx="50" cy="55" r="3.5" fill="#FF8FA3"/><circle cx="36" cy="46" r="4.5" fill="#374151"/><circle cx="64" cy="46" r="4.5" fill="#374151"/><line x1="28" y1="54" x2="12" y2="52" stroke="#9CA3AF" stroke-width="2"/><line x1="28" y1="58" x2="14" y2="62" stroke="#9CA3AF" stroke-width="2"/><line x1="72" y1="54" x2="88" y2="52" stroke="#9CA3AF" stroke-width="2"/><line x1="72" y1="58" x2="86" y2="62" stroke="#9CA3AF" stroke-width="2"/><ellipse cx="28" cy="54" rx="4" ry="2.5" fill="#FF8FA3" opacity="0.6"/><ellipse cx="72" cy="54" rx="4" ry="2.5" fill="#FF8FA3" opacity="0.6"/></svg>`,
+  'cat_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="#F3F4F6"/><polygon points="18,28 26,8 40,24" fill="#F3F4F6"/><polygon points="82,28 74,8 60,24" fill="#F3F4F6"/><circle cx="50" cy="55" r="3.5" fill="#FF8FA3"/><path d="M30 46 Q 36 38 42 46" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/><path d="M58 46 Q 64 38 70 46" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="26" cy="52" rx="5" ry="3.5" fill="#FF8FA3"/><ellipse cx="74" cy="52" rx="5" ry="3.5" fill="#FF8FA3"/></svg>`,
+
+  // 3. 狐狸 狸狸
+  'fox_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><polygon points="50,90 10,40 90,40" fill="#F97316"/><polygon points="10,40 25,10 40,40" fill="#F97316"/><polygon points="90,40 75,10 60,40" fill="#F97316"/><polygon points="50,90 25,50 75,50" fill="#FFFFFF"/><circle cx="50" cy="80" r="5" fill="#374151"/><line x1="30" y1="36" x2="42" y2="42" stroke="#374151" stroke-width="3.5"/><line x1="70" y1="36" x2="58" y2="42" stroke="#374151" stroke-width="3.5"/><circle cx="36" cy="45" r="4" fill="#374151"/><circle cx="64" cy="45" r="4" fill="#374151"/></svg>`,
+  'fox_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><polygon points="50,90 10,40 90,40" fill="#F97316"/><polygon points="10,40 25,10 40,40" fill="#F97316"/><polygon points="90,40 75,10 60,40" fill="#F97316"/><polygon points="50,90 25,50 75,50" fill="#FFFFFF"/><circle cx="50" cy="80" r="5" fill="#374151"/><path d="M30 44 Q 36 36 42 44" fill="none" stroke="#374151" stroke-width="3.5"/><path d="M58 44 Q 64 36 70 44" fill="none" stroke="#374151" stroke-width="3.5"/><ellipse cx="26" cy="52" rx="5" ry="3.5" fill="#FF8FA3"/><ellipse cx="74" cy="52" rx="5" ry="3.5" fill="#FF8FA3"/></svg>`,
+
+  // 4. 小熊 熊熊
+  'bear_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="25" cy="25" r="16" fill="#B45309"/><circle cx="75" cy="25" r="16" fill="#B45309"/><circle cx="25" cy="25" r="9" fill="#FDE68A"/><circle cx="75" cy="25" r="9" fill="#FDE68A"/><circle cx="50" cy="55" r="36" fill="#B45309"/><ellipse cx="50" cy="65" rx="16" ry="12" fill="#FDE68A"/><circle cx="50" cy="60" r="5" fill="#374151"/><line x1="32" y1="42" x2="42" y2="46" stroke="#374151" stroke-width="3.5"/><line x1="68" y1="42" x2="58" y2="46" stroke="#374151" stroke-width="3.5"/><circle cx="36" cy="48" r="4.5" fill="#374151"/><circle cx="64" cy="48" r="4.5" fill="#374151"/></svg>`,
+  'bear_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="25" cy="25" r="16" fill="#B45309"/><circle cx="75" cy="25" r="16" fill="#B45309"/><circle cx="50" cy="55" r="36" fill="#B45309"/><ellipse cx="50" cy="65" rx="16" ry="12" fill="#FDE68A"/><circle cx="50" cy="60" r="5" fill="#374151"/><path d="M30 46 Q 36 38 42 46" fill="none" stroke="#374151" stroke-width="3.5"/><path d="M58 46 Q 64 38 70 46" fill="none" stroke="#374151" stroke-width="3.5"/><ellipse cx="26" cy="56" rx="6" ry="4" fill="#FF8FA3"/><ellipse cx="74" cy="56" rx="6" ry="4" fill="#FF8FA3"/></svg>`,
+
+  // 5. 兔子 兔兔
+  'rabbit_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><ellipse cx="36" cy="24" rx="8" ry="22" fill="#FFFFFF"/><ellipse cx="64" cy="24" rx="8" ry="22" fill="#FFFFFF"/><ellipse cx="36" cy="24" rx="4" ry="16" fill="#FFC898"/><ellipse cx="64" cy="24" rx="4" ry="16" fill="#FFC898"/><circle cx="50" cy="58" r="32" fill="#FFFFFF"/><circle cx="50" cy="58" r="3" fill="#FF8FA3"/><circle cx="38" cy="52" r="4" fill="#374151"/><circle cx="62" cy="52" r="4" fill="#374151"/><ellipse cx="30" cy="58" rx="5" ry="3" fill="#FF8FA3" opacity="0.6"/><ellipse cx="70" cy="58" rx="5" ry="3" fill="#FF8FA3" opacity="0.6"/></svg>`,
+  'rabbit_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><ellipse cx="36" cy="20" rx="8" ry="22" fill="#FFFFFF" transform="rotate(-10 36 20)"/><ellipse cx="64" cy="20" rx="8" ry="22" fill="#FFFFFF" transform="rotate(10 64 20)"/><circle cx="50" cy="58" r="32" fill="#FFFFFF"/><circle cx="50" cy="58" r="3" fill="#FF8FA3"/><path d="M33 50 Q 38 42 43 50" fill="none" stroke="#374151" stroke-width="3.5"/><path d="M57 50 Q 62 42 67 50" fill="none" stroke="#374151" stroke-width="3.5"/><ellipse cx="28" cy="58" rx="6" ry="4" fill="#FF8FA3"/><ellipse cx="72" cy="58" rx="6" ry="4" fill="#FF8FA3"/></svg>`,
+
+  // 6. 企鵝 企企
+  'penguin_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="#1F2937"/><ellipse cx="50" cy="56" rx="24" ry="26" fill="#FFFFFF"/><polygon points="50,56 42,50 58,50" fill="#F59E0B"/><circle cx="38" cy="44" r="4" fill="#374151"/><circle cx="62" cy="44" r="4" fill="#374151"/><line x1="32" y1="36" x2="42" y2="40" stroke="#374151" stroke-width="3"/><line x1="68" y1="36" x2="58" y2="40" stroke="#374151" stroke-width="3"/></svg>`,
+  'penguin_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="#1F2937"/><ellipse cx="50" cy="56" rx="24" ry="26" fill="#FFFFFF"/><polygon points="50,56 42,50 58,50" fill="#F59E0B"/><path d="M32 42 Q 38 36 44 42" fill="none" stroke="#374151" stroke-width="3.5"/><path d="M56 42 Q 62 36 68 42" fill="none" stroke="#374151" stroke-width="3.5"/><ellipse cx="28" cy="50" rx="5" ry="3" fill="#FF8FA3"/><ellipse cx="72" cy="50" rx="5" ry="3" fill="#FF8FA3"/></svg>`,
+
+  // 7. 小鹿 鹿鹿
+  'deer_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><path d="M25 15 L20 28 L30 25 M75 15 L80 28 L70 25" stroke="#78350F" stroke-width="4" fill="none"/><circle cx="50" cy="55" r="34" fill="#D97706"/><ellipse cx="50" cy="65" rx="16" ry="12" fill="#FEF3C7"/><circle cx="50" cy="60" r="4.5" fill="#374151"/><circle cx="36" cy="48" r="4" fill="#374151"/><circle cx="64" cy="48" r="4" fill="#374151"/><line x1="30" y1="40" x2="40" y2="44" stroke="#374151" stroke-width="3"/><line x1="70" y1="40" x2="60" y2="44" stroke="#374151" stroke-width="3"/></svg>`,
+  'deer_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><path d="M25 15 L20 28 L30 25 M75 15 L80 28 L70 25" stroke="#78350F" stroke-width="4" fill="none"/><circle cx="50" cy="55" r="34" fill="#D97706"/><ellipse cx="50" cy="65" rx="16" ry="12" fill="#FEF3C7"/><circle cx="50" cy="60" r="4.5" fill="#374151"/><path d="M30 46 Q 36 38 42 46" fill="none" stroke="#374151" stroke-width="3.5"/><path d="M58 46 Q 64 38 70 46" fill="none" stroke="#374151" stroke-width="3.5"/><ellipse cx="26" cy="54" rx="5" ry="3.5" fill="#FF8FA3"/><ellipse cx="74" cy="54" rx="5" ry="3.5" fill="#FF8FA3"/></svg>`,
+
+  // 8. 浣熊 浣浣
+  'raccoon_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="20" cy="25" r="12" fill="#6B7280"/><circle cx="80" cy="25" r="12" fill="#6B7280"/><circle cx="50" cy="55" r="36" fill="#9CA3AF"/><ellipse cx="32" cy="50" rx="12" ry="8" fill="#374151" transform="rotate(-15 32 50)"/><ellipse cx="68" cy="50" rx="12" ry="8" fill="#374151" transform="rotate(15 68 50)"/><circle cx="32" cy="50" r="4" fill="#FFFFFF"/><circle cx="68" cy="50" r="4" fill="#FFFFFF"/><ellipse cx="50" cy="64" rx="12" ry="9" fill="#FFFFFF"/><circle cx="50" cy="60" r="4" fill="#374151"/></svg>`,
+  'raccoon_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="20" cy="25" r="12" fill="#6B7280"/><circle cx="80" cy="25" r="12" fill="#6B7280"/><circle cx="50" cy="55" r="36" fill="#9CA3AF"/><ellipse cx="32" cy="50" rx="12" ry="8" fill="#374151" transform="rotate(-15 32 50)"/><ellipse cx="68" cy="50" rx="12" ry="8" fill="#374151" transform="rotate(15 68 50)"/><path d="M26 50 Q 32 42 38 50" fill="none" stroke="#FFFFFF" stroke-width="3"/><path d="M62 50 Q 68 42 74 50" fill="none" stroke="#FFFFFF" stroke-width="3"/><ellipse cx="50" cy="64" rx="12" ry="9" fill="#FFFFFF"/><circle cx="50" cy="60" r="4" fill="#374151"/></svg>`,
+
+  // 9. 倉鼠 鼠鼠
+  'hamster_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="#F59E0B"/><ellipse cx="20" cy="58" rx="10" ry="12" fill="#FEF3C7"/><ellipse cx="80" cy="58" rx="10" ry="12" fill="#FEF3C7"/><ellipse cx="50" cy="64" rx="18" ry="14" fill="#FFFFFF"/><circle cx="50" cy="58" r="4" fill="#374151"/><circle cx="36" cy="46" r="4" fill="#374151"/><circle cx="64" cy="46" r="4" fill="#374151"/><line x1="30" y1="38" x2="40" y2="42" stroke="#374151" stroke-width="3"/><line x1="70" y1="38" x2="60" y2="42" stroke="#374151" stroke-width="3"/></svg>`,
+  'hamster_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="#F59E0B"/><ellipse cx="18" cy="58" rx="12" ry="14" fill="#FEF3C7"/><ellipse cx="82" cy="58" rx="12" ry="14" fill="#FEF3C7"/><ellipse cx="50" cy="64" rx="18" ry="14" fill="#FFFFFF"/><circle cx="50" cy="58" r="4" fill="#374151"/><path d="M30 46 Q 36 38 42 46" fill="none" stroke="#374151" stroke-width="3.5"/><path d="M58 46 Q 64 38 70 46" fill="none" stroke="#374151" stroke-width="3.5"/><ellipse cx="24" cy="54" rx="5" ry="3.5" fill="#FF8FA3"/><ellipse cx="76" cy="54" rx="5" ry="3.5" fill="#FF8FA3"/></svg>`,
+
+  // 10. 貓頭鷹 梟梟
+  'owl_upset': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="#8B5CF6"/><circle cx="36" cy="48" r="13" fill="#FFFFFF"/><circle cx="64" cy="48" r="13" fill="#FFFFFF"/><circle cx="36" cy="48" r="5" fill="#374151"/><circle cx="64" cy="48" r="5" fill="#374151"/><polygon points="50,56 44,50 56,50" fill="#F59E0B"/><line x1="26" y1="34" x2="42" y2="40" stroke="#374151" stroke-width="3.5"/><line x1="74" y1="34" x2="58" y2="40" stroke="#374151" stroke-width="3.5"/></svg>`,
+  'owl_happy': `<svg width="180" height="180" viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="#8B5CF6"/><circle cx="36" cy="48" r="13" fill="#FFFFFF"/><circle cx="64" cy="48" r="13" fill="#FFFFFF"/><polygon points="50,56 44,50 56,50" fill="#F59E0B"/><path d="M28 48 Q 36 40 44 48" fill="none" stroke="#374151" stroke-width="3.5"/><path d="M56 48 Q 64 40 72 48" fill="none" stroke="#374151" stroke-width="3.5"/><ellipse cx="24" cy="54" rx="5" ry="3.5" fill="#FF8FA3"/><ellipse cx="76" cy="54" rx="5" ry="3.5" fill="#FF8FA3"/></svg>`
+};
+
+/*
+ * 10 隻國小一二年級同儕生活情境資料
+ */
+const ANIMALS = [
+  {
+    name: "柴犬 柴柴",
+    svgUpset: 'shiba_upset',
+    svgHappy: 'shiba_happy',
+    situation: "情境：柴柴因為積木城堡倒掉了，生氣地把大家的玩具推倒。",
+    speakText: "可惡！積木倒掉了啦！我不要玩了！",
+    options: [
+      { text: "「你蓋得其實很高很酷耶！」", tag: "誇讚牠", tagClass: "tag-praise", isBest: false, feedback: "柴柴：「哼，雖然很酷，但我還是倒掉了啊！」", replySpeak: "哼，雖然很酷，但我還是倒掉了啊！" },
+      { text: "「倒掉真的很讓人不爽，我們休息一下再蓋！」", tag: "安慰牠", tagClass: "tag-comfort", isBest: true, feedback: "太棒了！同理他的不爽，柴柴心情變好了！", replySpeak: "對啊...倒掉真的超不爽的，謝謝你陪我。" },
+      { text: "「倒掉就倒掉了，你幹嘛推倒別人的玩具啦！」", tag: "指責他", tagClass: "tag-agree", isBest: false, feedback: "柴柴：「你管我啦！」，柴柴更加生氣了。", replySpeak: "你管我啦！我就想推倒啊！" }
+    ],
+    successText: "相處學習：當朋友玩遊戲輸掉不開心時，同理他的心情，比講大道理更有用喔！"
+  },
+  {
+    name: "小貓 咪咪",
+    svgUpset: 'cat_upset',
+    svgHappy: 'cat_happy',
+    situation: "情境：咪咪想跟大家一起畫畫，但覺得自己畫得很醜不敢拿出來。",
+    speakText: "你們畫得好漂亮喔...我的畫好醜，我不敢給大家看...",
+    options: [
+      { text: "「畫畫最重要的是開心，你的顏色塗得超漂亮耶！」", tag: "誇讚牠", tagClass: "tag-praise", isBest: true, feedback: "太棒了！真誠欣賞他的優點，咪咪有了自信！", replySpeak: "真的嗎？你覺得我的顏色很漂亮？太好了！" },
+      { text: "「對啊，你畫得真的滿奇怪的耶。」", tag: "直言不諱", tagClass: "tag-agree", isBest: false, feedback: "咪咪覺得很難過，不敢拿出圖畫紙。", replySpeak: "嗚...那我還是不要畫畫好了..." },
+      { text: "「沒關係啦，反正大家都畫得很爛啊！」", tag: "亂安慰", tagClass: "tag-comfort", isBest: false, feedback: "咪咪覺得你在開玩笑。", replySpeak: "大家才沒有很爛呢..." }
+    ],
+    successText: "相處學習：當朋友缺乏自信時，真誠地找出他的優點稱讚他，能帶給他勇氣！"
+  },
+  {
+    name: "小狐狸 狸狸",
+    svgUpset: 'fox_upset',
+    svgHappy: 'fox_happy',
+    situation: "情境：狸狸非常想玩你的賽車，硬要從你手上搶過去。",
+    speakText: "這台車車好酷喔！現在換我玩了，快點給我啦！",
+    options: [
+      { text: "「好啦好啦都給你玩，不要生氣就好。」", tag: "一味討好", tagClass: "tag-comfort", isBest: false, feedback: "狸狸直接拿走了玩具，但沒有學會尊重你。", replySpeak: "嘿嘿，那我就拿走囉！" },
+      { text: "「我也很想玩，請你先等我玩完，我們輪流玩喔！」", tag: "表達界線與合作", tagClass: "tag-agree", isBest: true, feedback: "太棒了！清楚表達自己的界線，同時提出輪流玩！", replySpeak: "好吧！那你玩完要換我喔！" },
+      { text: "「不給就是不給！你這個討厭鬼走開啦！」", tag: "直接罵人", tagClass: "tag-praise", isBest: false, feedback: "狸狸生氣地跟你吵了起來。", replySpeak: "你才討厭鬼呢！不給我算了！" }
+    ],
+    successText: "相處學習：遇到朋友搶玩具時，不需要討好退讓，清楚表達界線並「輪流玩」最好！"
+  },
+  {
+    name: "小熊 熊熊",
+    svgUpset: 'bear_upset',
+    svgHappy: 'bear_happy',
+    situation: "情境：熊熊玩遊戲不小心跌倒倒在地上，覺得大家都在笑他。",
+    speakText: "嗚...大家都笑我跌倒，好丟臉喔！",
+    options: [
+      { text: "「沒事沒事！跌倒很正常啊，我也常常跑步跌倒耶！」", tag: "同理化解", tagClass: "tag-comfort", isBest: true, feedback: "太棒了！分享自己的經驗，化解了他的尷尬！", replySpeak: "哈哈，真的嗎？原來你也會跌倒喔！" },
+      { text: "「哈哈哈！你剛剛跌倒的樣子真的超好笑的！」", tag: "大聲嘲笑", tagClass: "tag-praise", isBest: false, feedback: "熊熊難過地哭著跑開了。", replySpeak: "你們都笑我...好討厭喔！" }
+    ],
+    successText: "相處學習：當朋友遇到尷尬的事情時，不要大聲嘲笑他；安慰他並分享經驗能讓他放鬆！"
+  },
+  {
+    name: "小兔 兔兔",
+    svgUpset: 'rabbit_upset',
+    svgHappy: 'rabbit_happy',
+    situation: "情境：兔兔剛轉學過來，躲在角落不敢跟大家玩捉迷藏。",
+    speakText: "這裡好多人不認識...我不敢跟大家玩...",
+    options: [
+      { text: "「別害怕，我們一起走過去，我陪你一起當抓人的鬼喔！」", tag: "陪伴邀請", tagClass: "tag-comfort", isBest: true, feedback: "太棒了！給予滿滿的安全感！", replySpeak: "太好了！有你陪我我就不怕了！" },
+      { text: "「你膽子好小喔！這有什麼好怕的啦！」", tag: "嘲笑膽小", tagClass: "tag-agree", isBest: false, feedback: "兔兔縮得更裡面了。", replySpeak: "我...我就是害怕嘛..." }
+    ],
+    successText: "相處學習：面對害羞不敢融入的朋友，主動陪在他身邊給予邀請，是最棒的友誼！"
+  },
+  {
+    name: "小企鵝 企企",
+    svgUpset: 'penguin_upset',
+    svgHappy: 'penguin_happy',
+    situation: "情境：企企一直霸占溜滑梯，不讓後面排隊的小朋友溜。",
+    speakText: "溜滑梯好刺激喔！我要一直溜一直溜！",
+    options: [
+      { text: "「溜滑梯超好玩的！但後面有人在排隊，我們輪流溜比較好玩喔！」", tag: "提醒規則", tagClass: "tag-agree", isBest: true, feedback: "太棒了！肯定他的快樂，同時提醒大家輪流！", replySpeak: "好啊！那我們大家輪流溜！" },
+      { text: "「你很自私耶！走開啦換我溜了！」", tag: "大聲罵人", tagClass: "tag-praise", isBest: false, feedback: "企企死死抓住溜滑梯不肯走。", replySpeak: "我偏不走！" }
+    ],
+    successText: "相處學習：公園設施要大家輪流玩；用友善態度提醒規則，比大聲罵人更有用！"
+  },
+  {
+    name: "小鹿 鹿鹿",
+    svgUpset: 'deer_upset',
+    svgHappy: 'deer_happy',
+    situation: "情境：神奇寶貝卡不見了，大家都誤會是鹿鹿偷拿的。",
+    speakText: "真的不是我拿的！為什麼大家都不相信我...",
+    options: [
+      { text: "「我相信你！我們一起來找看看卡片掉在哪裡好嗎？」", tag: "給予信任", tagClass: "tag-praise", isBest: true, feedback: "太棒了！給予他最寶貴的信任！", replySpeak: "謝謝你願意相信我！我們一起找！" },
+      { text: "「一定就是你拿的啦，不然還會有誰！」", tag: "跟著指責", tagClass: "tag-agree", isBest: false, feedback: "鹿鹿委屈地流下了眼淚。", replySpeak: "就說不是我了..." }
+    ],
+    successText: "相處學習：被誤會是非常委屈的事；在事情查清楚前，給予信任與幫忙最溫暖！"
+  },
+  {
+    name: "小浣熊 浣浣",
+    svgUpset: 'raccoon_upset',
+    svgHappy: 'raccoon_happy',
+    situation: "情境：浣浣想去黑黑的小山洞探險，但他自己不敢進去。",
+    speakText: "山洞裡面好黑喔...裡面會不會有怪獸啊？",
+    options: [
+      { text: "「別擔心，我開手電筒牽著你，我們一起進去看看！」", tag: "給予勇氣", tagClass: "tag-comfort", isBest: true, feedback: "太棒了！成為他堅強的好夥伴！", replySpeak: "太好了！牽著你的手我就不怕了！" },
+      { text: "「膽小鬼！不敢進去就在外面等我們好了！」", tag: "嘲笑排擠", tagClass: "tag-agree", isBest: false, feedback: "浣浣寂寞地低下頭。", replySpeak: "那我自己在外面..." }
+    ],
+    successText: "相處學習：面對未知的害怕，牽著手給予陪伴，能帶給朋友滿滿的勇氣！"
+  },
+  {
+    name: "小倉鼠 鼠鼠",
+    svgUpset: 'hamster_upset',
+    svgHappy: 'hamster_happy',
+    situation: "情境：大家都搶著要當隊長，鼠鼠沒選上隊長難過地低頭。",
+    speakText: "我也想當隊長啊...大家都沒有選我...",
+    options: [
+      { text: "「雖然沒當隊長，但你的隊員當得超棒，大家都很需要你耶！」", tag: "肯定價值", tagClass: "tag-praise", isBest: true, feedback: "太棒了！告訴他每一個角色都很重要！", replySpeak: "真的嗎？原來大家也很需要我啊！" },
+      { text: "「選不上就選不上啊，這有什麼好哭的啊！」", tag: "否定情緒", tagClass: "tag-agree", isBest: false, feedback: "鼠鼠更難過了。", replySpeak: "我就是很想當咩..." }
+    ],
+    successText: "相處學習：團隊裡不是只有隊長重要；告訴朋友他在隊伍里的優點，能讓他重拾信心！"
+  },
+  {
+    name: "貓頭鷹 梟梟",
+    svgUpset: 'owl_upset',
+    svgHappy: 'owl_happy',
+    situation: "情境：梟梟考試沒考好，趴在桌上不想跟大家說話。",
+    speakText: "今天好累喔...我想自己一個人靜一靜...",
+    options: [
+      { text: "「好的，那你好好休息，我就在旁邊看書陪你喔！」", tag: "尊重空間", tagClass: "tag-agree", isBest: true, feedback: "太棒了！懂得給朋友安靜休息的空間！", replySpeak: "謝謝你理解我，我休息一下就好囉！" },
+      { text: "「休息什麼啦！快點起來陪我玩下棋啦！」", tag: "強迫互動", tagClass: "tag-praise", isBest: false, feedback: "梟梟感到很煩躁。", replySpeak: "我就真的很累咩..." }
+    ],
+    successText: "相處學習：朋友心情不好想安靜時，懂得給他空間並默默陪伴，是很貼心的舉動喔！"
+  }
+];
+
+// 遊戲狀態變數
+let currentAnimalIdx = 0;
+let friendCount = 0;
+
+// DOM 元素
+const situationCard = document.getElementById('situationCard');
+const dialogBubble = document.getElementById('dialogBubble');
+const dialogText = document.getElementById('dialogText');
+const animalSvgContainer = document.getElementById('animalSvgContainer');
+const animalBox = document.getElementById('animalBox');
+const btnList = document.getElementById('btnList');
+const feedbackHint = document.getElementById('feedbackHint');
+const friendCountDisplay = document.getElementById('friendCountDisplay');
+
+const startModal = document.getElementById('startModal');
+const winModal = document.getElementById('winModal');
+
+// 初始化關卡
+function loadAnimalStage(idx) {
+  currentAnimalIdx = idx;
+  const data = ANIMALS[currentAnimalIdx];
+
+  situationCard.innerText = data.situation;
+  
+  // 載入 10 隻獨一無二的日系 SVG 動物畫風
+  let svgKey = data.svgUpset || 'generic_upset';
+  animalSvgContainer.innerHTML = KAWAII_ANIMAL_SVGS[svgKey];
+  animalBox.className = "animal-box upset";
+  
+  // 顯示動物對話並播放語音
+  dialogText.innerText = data.speakText;
+  dialogBubble.classList.add('show');
+  speak(data.speakText);
+
+  // 渲染對話按鈕
+  btnList.innerHTML = '';
+  data.options.forEach((opt) => {
+    const btn = document.createElement('button');
+    btn.className = 'action-btn';
+    btn.innerHTML = `
+      <span>${opt.text}</span>
+      <span class="tag ${opt.tagClass}">${opt.tag}</span>
+    `;
+    btn.addEventListener('click', () => handleOptionClick(opt));
+    btnList.appendChild(btn);
+  });
+
+  feedbackHint.innerText = "聽聽小動物說什麼，選一個最棒的回答！";
+  feedbackHint.style.background = "transparent";
+  feedbackHint.style.color = "var(--ink)";
+}
+
+// 點擊選項邏輯（嚴格時序：玩家講完語音 ➔ 小動物回應）
+function handleOptionClick(option) {
+  // 鎖定所有按鈕，防止重複點擊
+  document.querySelectorAll('.action-btn').forEach(btn => btn.classList.add('disabled'));
+
+  // 1. 先播放小朋友（玩家）選擇的語音朗讀
+  speak(option.text, () => {
+    // 2. 當小朋友的語音 100% 播放完畢後，小動物才回應
+    dialogText.innerText = option.replySpeak;
+
+    if (option.isBest) {
+      // 成功贏得好朋友
+      const data = ANIMALS[currentAnimalIdx];
+      let happySvgKey = data.svgHappy;
+      animalSvgContainer.innerHTML = KAWAII_ANIMAL_SVGS[happySvgKey];
+      animalBox.className = "animal-box happy";
+
+      feedbackHint.innerText = option.feedback;
+      feedbackHint.style.background = "#D1FAE5";
+      feedbackHint.style.color = "#065F46";
+
+      // 增加好友圖鑑數
+      friendCount = Math.min(10, friendCount + 1);
+      friendCountDisplay.innerText = `${friendCount} / 10`;
+
+      // 3. 播放小動物的回應語音，播放完畢後進入通關 Modal
+      speak(option.replySpeak, () => {
+        setTimeout(() => {
+          document.getElementById('winText').innerText = data.successText;
+          winModal.classList.add('active');
+          
+          // 4. 大聲歡呼結算語音！
+          speak("太棒了！你又交到一個好朋友囉！" + data.successText);
+        }, 500);
+      });
+
+    } else {
+      // 選錯選項
+      feedbackHint.innerText = option.feedback;
+      feedbackHint.style.background = "#FEF3C7";
+      feedbackHint.style.color = "#92400E";
+
+      // 播放小動物的稍微生氣/難過回應
+      speak(option.replySpeak, () => {
+        // 解鎖按鈕，讓小朋友重新選擇
+        document.querySelectorAll('.action-btn').forEach(btn => btn.classList.remove('disabled'));
+      });
+    }
+  });
+}
+
+function hideModals() {
+  startModal.classList.remove('active');
+  winModal.classList.remove('active');
+}
+
+// 事件綁定
+document.getElementById('startGameBtn').addEventListener('click', () => {
+  hideModals();
+  friendCount = 0;
+  friendCountDisplay.innerText = "0 / 10";
+  loadAnimalStage(0);
+});
+
+document.getElementById('nextAnimalBtn').addEventListener('click', () => {
+  hideModals();
+  let nextIdx = (currentAnimalIdx + 1) % ANIMALS.length;
+  loadAnimalStage(nextIdx);
+});
+</script>
+</body>
+</html>
